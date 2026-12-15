@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <title>Wildkin · Multiplayer lab</title><link rel="stylesheet" href="app.css">
+ <script defer src="../assets/social-art.js"></script><script defer src="../assets/economy.js"></script><script defer src="../assets/economy-ui.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+ <header class="top"><a class="wordmark" href="../">WILDKIN</a><span class="mode">Local multiplayer</span><span id="account-label" hidden></span><span id="wallet" hidden>— cr</span><button id="logout" hidden>Sign out</button></header>
+ <main id="auth-screen">
+  <section class="auth-card">
+   <h1>Enter the plaza</h1><p class="muted">Create a separate local account or sign in. Your solo save is untouched.</p>
+   <p class="local-note">Loopback development world only. No public players, real money or shared production data. Use a new test password.</p>
+   <form id="auth-form">
+    <label for="username">Resident name</label><input id="username" name="username" maxlength="20" minlength="3" autocomplete="username" required placeholder="e.g. AshVale">
+    <label for="password">Local password</label><input id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="current-password" required placeholder="At least 12 characters">
+    <div class="actions"><button type="submit" id="login">Sign in</button><button type="button" id="register">Create resident</button></div>
+   </form>
+   <p id="auth-status" role="status" aria-live="polite"></p><a class="back" href="../">Return to solo Wildkin</a>
+  </section>
+ </main>
+ <main id="game" hidden>
+  <div id="notice" aria-live="polite" role="status" hidden></div>
+  <section id="plaza-pane" class="pane plaza-pane">
+   <div class="world-bar"><div><h1>Central Plaza</h1><span id="presence-count" class="muted">Connecting…</span></div><span class="presence-pill" id="connection">Local world</span></div>
+   <canvas id="world-canvas" width="640" height="420" aria-label="Multiplayer plaza. Tap a walkable tile to move."></canvas>
+   <div class="world-tools"><span class="muted">Tap a tile to walk · Other residents appear here</span><button id="refresh-world">Refresh</button></div>
+   <div id="residents" class="residents" aria-label="Online residents"></div>
+  </section>
+  <section id="chat-pane" class="pane" hidden>
+   <div class="section-head"><h1>Plaza chat</h1><span class="muted">Local residents</span></div>
+   <p class="muted">Public to this lab. Don’t share personal information. Block a resident from their profile or report a specific message.</p>
+   <div id="messages" class="messages" role="log" aria-live="polite"></div>
+   <form id="report-form" class="report-form" hidden><span id="report-label"></span><label for="report-reason">Reason</label><select id="report-reason"><option value="harassment">Harassment</option><option value="spam">Spam</option><option value="unsafe">Unsafe content</option><option value="other">Other</option></select><div class="actions"><button type="submit" id="submit-report">Report</button><button type="button" id="cancel-report">Cancel</button></div></form>
+   <form id="chat-form" class="chat-compose"><input id="chat-message" maxlength="180" autocomplete="off" aria-label="Message" placeholder="Say something to the plaza…" required><button type="submit" id="send-chat">Send</button></form>
+  </section>
+  <section id="market-pane" class="pane" hidden>
+   <div class="section-head"><h1>Central Exchange</h1><span id="market-balance" class="wallet"></span></div>
+   <p class="muted">Fixed-price, server-issued collectibles. Stock and serial numbers are shared by everyone in this one local database.</p>
+   <div id="market-list" class="cards"></div>
+  </section>
+  <section id="trade-pane" class="pane" hidden>
+   <div class="section-head"><h1>Trade desk</h1><span id="trade-balance" class="wallet"></span></div>
+   <p class="muted">Choose exact items and credits. The other resident reviews, then you confirm. Any ownership or balance change expires the offer.</p>
+   <details id="trade-compose" open><summary>Create an offer</summary>
+    <form id="trade-form">
+     <label for="trade-partner">Resident</label><div class="actions"><select id="trade-partner" required><option value="">Choose an online resident</option></select><button type="button" id="load-partner">Load profile</button></div>
+     <p id="partner-info" class="muted"></p>
+     <div class="trade-columns"><div><h3>You give</h3><label for="give-item">Collectible</label><select id="give-item"><option value="">None</option></select><label for="give-credits">Credits</label><input id="give-credits" type="number" min="0" step="1" value="0" required></div><div><h3>You receive</h3><label for="take-item">Collectible</label><select id="take-item"><option value="">None</option></select><label for="take-credits">Credits</label><input id="take-credits" type="number" min="0" step="1" value="0" required></div></div>
+     <button type="submit" id="create-offer">Send fixed offer</button>
+    </form>
+   </details>
+   <h2>Trade inbox</h2><div id="trade-list" class="cards"></div>
+  </section>
+  <section id="inventory-pane" class="pane" hidden>
+   <div class="section-head"><h1>My collection</h1><span id="inventory-balance" class="wallet"></span></div>
+   <p class="muted">Server-owned collectibles, separate from your solo inventory.</p><div id="inventory-list" class="cards"></div>
+   <div id="provenance" hidden></div><h2>Wallet history</h2><div id="ledger-list"></div>
+  </section>
+  <section id="profile-pane" class="pane" hidden>
+   <div class="section-head"><h1>Resident profile</h1><span id="profile-name"></span></div>
+   <form id="profile-form">
+    <label for="profile-style">Jacket colour</label><select id="profile-style"><option value="0">Forest</option><option value="1">Wine</option><option value="2">Sand</option><option value="3">Navy</option><option value="4">Charcoal</option><option value="5">Ivory</option></select>
+    <label class="checkbox-row"><input id="share-inventory" type="checkbox"> Allow other residents to view my tradeable inventory</label>
+    <label for="showcase">Public showcase</label><select id="showcase"><option value="">Nothing displayed</option></select><button type="submit" id="save-profile">Save profile</button>
+   </form>
+   <h2>Daily gift</h2><p class="muted">Optional 25 earned credits. One per server UTC day, no streaks.</p><button id="daily-gift">Claim 25 cr</button>
+   <h2>Blocked residents</h2><div id="blocks-list"></div>
+  </section>
+  <section id="resident-pane" class="pane" hidden><div class="section-head"><h1 id="resident-name">Resident</h1><button id="resident-back">Back to plaza</button></div><div id="resident-profile"></div></section>
+ </main>
+ <nav id="game-nav" hidden aria-label="Multiplayer navigation"><button data-view="plaza" class="active">Plaza</button><button data-view="chat">Chat</button><button data-view="market">Market</button><button data-view="trade">Trade</button><button data-view="inventory">Items</button><button data-view="profile">Profile</button></nav>
+ <footer>Isolated multiplayer lab · no production deployment</footer>
+</body>
+</html>

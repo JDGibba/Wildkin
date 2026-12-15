@@ -1,0 +1,7 @@
+# Local multiplayer data, secrets and transient development output
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+node_modules/
+.env

@@ -4,7 +4,7 @@ window.WildkinArt = (() => {
   const blockedPlaza = [[1,0],[2,0],[3,0],[5,0],[6,0],[7,0],[0,1],[0,2],[0,3],[0,5],[0,6],[0,7],[1,1],[7,1],[1,7],[7,7],[4,4]];
   const stone = ['#858c85','#8d9086','#929287','#80877e','#a09b8c'];
   const rnd = (x,y,n=0) => ((x*137+y*61+n*47+173)%101+101)%101;
-  function plaza({g,iso,poly,rect,tile,prism,paint,s,pet,actor,customActor}) {
+  function plaza({g,iso,poly,rect,tile,prism,paint,s,pet,actor,customActor,residents,drawResident}) {
     const diamond=(a,b,w,h,col)=>poly([[a,b-h],[a+w,b],[a,b+h],[a-w,b]],col);
     const line=(a,b,c,d,color,w=1)=>{g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()};
     const ellipse=(a,b,rx,ry,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(a,b,rx,ry,0,0,Math.PI*2);g.fill()};
@@ -90,7 +90,7 @@ window.WildkinArt = (() => {
       rect(a-4,b-41,8,8,'#384d49');rect(a-3,b-40,6,6,'#eac689');rect(a,b-40,1,6,'#a88e63');rect(a-5,b-42,10,2,'#40544c');
     }
     const objects=blockedPlaza.filter(([x,y])=>[[1,1],[7,1],[1,7],[7,7]].some(([a,b])=>a===x&&b===y)).map(([x,y])=>[x,y,()=>planter(x,y)]);
-    objects.push([4,4,fountain],[s.x,s.y,()=>customActor(s.x,s.y)],[pet[0],pet[1],()=>actor(...pet,true)]);
+    objects.push([4,4,fountain]);if(Array.isArray(residents)&&typeof drawResident==='function'){for(const resident of residents)objects.push([resident.x,resident.y,()=>drawResident(resident)])}else objects.push([s.x,s.y,()=>customActor(s.x,s.y)],[pet[0],pet[1],()=>actor(...pet,true)]);
     for(const [x,y] of [[2,2],[6,6],[2,6],[6,2]]){ // Floor-mounted small low profile waymarkers, traversable
       const [a,b]=iso(x,y);diamond(a,b,7,4,'#556c62');diamond(a,b,5,3,'#b4a17e');
     }
