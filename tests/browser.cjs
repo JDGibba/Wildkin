@@ -38,7 +38,7 @@ const assert=require('node:assert/strict');
   // Stage 2 deterministic local economy, real mobile interactions.
   const eco=async()=> (await state()).economy;
   assert.equal((await eco()).balances.resident,305);assert.equal((await eco()).xp,175);
-  await page.click('#market');await capture('stage2-market.png');await page.click('#shop-sable-figurine');
+  await page.click('#market');assert.equal(await page.locator('#c').isVisible(),false);await capture('stage2-market.png');await page.click('#close-economy');assert.equal(await page.locator('#c').isVisible(),true);await page.click('#market');await page.click('#shop-sable-figurine');
   assert.match(await page.locator('#panel').innerText(),/24 remaining/);
   const beforePurchase=(await eco()).balances.resident;await page.click('#buy-item');
   assert.equal((await eco()).balances.resident,beforePurchase-90+10);assert.equal((await eco()).items['sable-figurine:2'].owner,'resident');assert.equal((await eco()).issued['sable-figurine'],2);
@@ -56,6 +56,14 @@ const assert=require('node:assert/strict');
   await page.click('#market-ledger');assert.match(await page.locator('#panel').innerText(),/Auction won and ownership transferred/);await capture('stage2-ledger.png');console.log('PASS escrow bid, cancellation refund, auction settlement and transaction receipts');
   const snapshot=JSON.stringify(await eco());await page.reload();await ready();assert.equal(JSON.stringify(await eco()),snapshot);assert.equal((await state()).hatched,true);assert.equal((await state()).profile.name,'Test Resident');assert.equal(await page.evaluate(()=>WildkinEconomy.assertState(JSON.parse(localStorage.getItem('wildkin')).economy)),true);console.log('PASS full economy persistence and ledger reconciliation');
   await page.setViewportSize({width:320,height:640});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.equal(await page.locator('#plaza').isVisible(),true);assert.equal(await page.locator('nav button,#identity button').evaluateAll(buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth)),true,'No clipped nav labels');await capture('compact-mobile.png');await page.click('#market');await capture('stage2-compact-market.png');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);console.log('PASS compact mobile layout and no page errors');
+  // Browser write failures and a separately updated snapshot must never partially complete a purchase.
+  await page.click('#market');await page.click('#shop-copper-lamp');const savedBeforeFailure=JSON.stringify(await eco());
+  await page.evaluate(()=>{window._originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error('Simulated storage quota failure')}});
+  await page.click('#buy-item');assert.match(await page.locator('#panel .eco-message').innerText(),/No changes made/);assert.equal(JSON.stringify(await eco()),savedBeforeFailure);
+  await page.evaluate(()=>{Storage.prototype.setItem=window._originalSetItem;delete window._originalSetItem});
+  await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('wildkin'));s.economy=WildkinEconomy.transact(s.economy,{type:'buy',def:'copper-lamp'});localStorage.setItem('wildkin',JSON.stringify(s))});
+  const otherTabSave=JSON.stringify(await eco());await page.click('#buy-item');assert.match(await page.locator('#panel .eco-message').innerText(),/Save changed/);assert.equal(JSON.stringify(await eco()),otherTabSave);
+  await page.click('#home');assert.equal(await page.locator('#panel').isVisible(),false);assert.equal(await page.locator('#c').isVisible(),true);console.log('PASS failed storage writes, stale saved snapshot and return to same zone');
   const desktop=await browser.newPage({viewport:{width:1280,height:800}});const desktopErrors=[];desktop.on('pageerror',e=>desktopErrors.push(e.message));await desktop.goto('http://localhost:8000');await desktop.waitForFunction(()=>!document.querySelector('#status').textContent.includes('Loading'));
   // Import a 0.5/0.6-era save without Stage 1 fields.
   await desktop.evaluate(()=>localStorage.setItem('wildkin',JSON.stringify({zone:0,x:4,y:4,egg:true,hatched:false,chairs:[[5,5,1]],unrelatedLegacyField:'preserve'})));await desktop.reload();
@@ -68,6 +76,6 @@ const assert=require('node:assert/strict');
   assert.equal(await desktop.locator('#buy-item').innerText(),'Sold out');assert.equal(await desktop.locator('#buy-item').isDisabled(),true);let limited=await desktop.evaluate(()=>JSON.parse(localStorage.getItem('wildkin')));assert.equal(limited.economy.items['nocturne-relic:1'].owner,'resident');assert.equal(limited.economy.issued['nocturne-relic'],1);assert.equal(limited.unrelatedLegacyField,'preserve');await desktop.screenshot({path:'stage2-sold-out.png'});
   await desktop.reload();assert.equal(await desktop.evaluate(()=>JSON.parse(localStorage.getItem('wildkin')).economy.issued['nocturne-relic']),1);
   assert.deepEqual(desktopErrors,[]);console.log('PASS unique edition sold-out enforcement and legacy save migration without duplicate issuance');
-  console.log('Browser regression suite passed (13 groups)');
+  console.log('Browser regression suite passed (14 groups)');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

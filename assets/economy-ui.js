@@ -46,9 +46,9 @@ function install(api){
  const $=(sel)=>document.querySelector(sel);
  const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
  const button=(parent,label,fn,id)=>{const b=make('button','eco-button',label);if(id)b.id=id;b.onclick=fn;parent.append(b);return b};
- const msg=(text,error=false)=>{const el=make('p','eco-message'+(error?' error':''),text);el.setAttribute('role',error?'alert':'status');panel.prepend(el);panel.scrollTop=0};
+ const msg=(text,error=false)=>{panel.querySelector('.eco-message')?.remove();const el=make('p','eco-message'+(error?' error':''),text);el.setAttribute('role',error?'alert':'status');panel.prepend(el);panel.scrollTop=0};
  const run=(command,render,success)=>{try{act(command);render();if(success)msg(success)}catch(err){msg(err.message||'Action failed. No changes made.',true)}};
- const heading=(title)=>{openPanel(title);panel.classList.add('economy-panel');if(getError()){line('Economy unavailable: '+getError());line('Your existing save has not been reset.');return false}line('Local simulation · earned credits only · no real players or money');return true};
+ const heading=(title,screen=true)=>{openPanel(title);panel.classList.add('economy-panel');if(screen){panel.classList.add('economy-screen');const header=make('div','eco-head');header.append(panel.querySelector('h3'));button(header,'Close',()=>panel.hidden=true,'close-economy');panel.prepend(header)}if(getError()){line('Economy unavailable: '+getError());line('Your existing save has not been reset.');return false}line('Local simulation · earned credits only · no real players or money');return true};
  const tabs=(selected)=>{const el=make('div','eco-tabs');for(const [key,label,fn] of [['store','Store',shop],['trade','Trade',trade],['auction','Auction',auction],['ledger','Ledger',ledger]]){const b=button(el,label,fn,'market-'+key);b.classList.toggle('active',key===selected)}panel.append(el)};
  const balance=()=>{const div=make('div','eco-balance');div.append(make('span','','Available credits'),make('strong','',''+e().balances.resident+' cr'));if(e().balances.escrow)div.append(make('small','','Reserved at auction: '+e().balances.escrow));panel.append(div)};
  const rarity=(d)=>make('span','eco-rarity rarity-'+d.rarity.toLowerCase(),d.rarity);
@@ -68,7 +68,7 @@ function install(api){
   balance();const b=button(panel,left===0?'Sold out':'Acquire for '+d.price+' cr',()=>run({type:'buy',def},shopDetail.bind(null,def),'Purchased. A new serial is in your collection.'),'buy-item');b.disabled=left===0||e().balances.resident<d.price;action('Back to store',shop);
  }
  function collection(){
-  if(!heading('Collection'))return;balance();line('Furniture: '+state().chairs.length+' placed chairs · Eggs: '+Number(state().egg));
+  if(!heading('Collection',false))return;balance();line('Furniture: '+state().chairs.length+' placed chairs · Eggs: '+Number(state().egg));
   for(const it of E.inventory(e())){
    const d=E.CATALOG[it.def];
    // Preserve accessible Stage 1 label for the migrated founder token.
@@ -79,7 +79,7 @@ function install(api){
  }
  function inspect(id){
   const it=e().items[id];if(!it||it.owner!==E.PLAYER){collection();msg('That collectible is no longer owned.',true);return}
-  const d=E.CATALOG[it.def];if(!heading(d.name))return;card(it.def,'Serial #'+it.serial+' · '+d.kind);line(d.description);line('Owner: '+state().profile.name);line('Local prototype · '+supply(it.def));line(d.tradeable?'Tradeable · catalogue reference '+d.price+' cr':'Account-bound keepsake');
+  const d=E.CATALOG[it.def];if(!heading(d.name,false))return;card(it.def,'Serial #'+it.serial+' · '+d.kind);line(d.description);line('Owner: '+state().profile.name);line('Local prototype · '+supply(it.def));line(d.tradeable?'Tradeable · catalogue reference '+d.price+' cr':'Account-bound keepsake');
   if(e().display===id)button(panel,'Remove from home display',()=>run({type:'display',id:null},()=>inspect(id),'Display cleared.'),'display-item');
   else button(panel,'Display at home',()=>run({type:'display',id},()=>inspect(id),'Collectible is now displayed at your loft.'),'display-item');
   panel.append(make('h4','','Provenance'));
