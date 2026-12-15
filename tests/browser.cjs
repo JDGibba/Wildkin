@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('wildkin')||'{}'));
   const ready=()=>page.waitForFunction(()=>!document.querySelector('#status').textContent.includes('Loading'));
-  const tap=async(x,y)=>{const b=await page.locator('#c').boundingBox();const k=Math.min(b.width/480,b.height/330);await page.touchscreen.tap(b.x+b.width/2+(x-y)*25*k,b.y+b.height/2+(65+(x+y)*13-160)*k)};
+  const tap=async(x,y)=>{const b=await page.locator('#c').boundingBox();const k=Math.min(b.width/480,b.height/330);await page.touchscreen.tap(b.x+b.width/2+(x-y)*25*k,b.y+b.height/2+(65+(x+y)*13-150)*k)};
   const waitState=async(x,y)=>page.waitForFunction(([x,y])=>{const s=JSON.parse(localStorage.getItem('wildkin')||'{}');return s.x===x&&s.y===y},[x,y]);
   const capture=async(path)=>{await page.waitForTimeout(150);await page.screenshot({path})};
   await page.goto('http://localhost:8000');await ready();
@@ -35,12 +35,12 @@ const assert=require('node:assert/strict');
   await page.click('#property');await page.fill('#edit-property','Copper Loft');await page.locator('#edit-property').press('Tab');await page.getByRole('button',{name:'Visit property'}).click();assert.equal((await state()).zone,0);assert.equal(await page.locator('#location').innerText(),'Copper Loft');
   await page.click('#inventory');await page.getByRole('button',{name:'Founders Token · Commemorative'}).click();assert.match(await page.locator('#panel').innerText(),/Local prototype/);await capture('item-inspection.png');
   await page.reload();await ready();assert.equal((await state()).profile.coat,3);assert.equal((await state()).profile.hairStyle,2);assert.equal((await state()).profile.cut,1);assert.equal((await state()).profile.name,'Test Resident');assert.equal((await state()).profile.property,'Copper Loft');assert.equal((await state()).hatched,true);console.log('PASS wardrobe appearance, identity, property, collection and reload persistence');
-  await page.setViewportSize({width:320,height:640});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.equal(await page.locator('#plaza').isVisible(),true);await capture('compact-mobile.png');assert.deepEqual(errors,[]);console.log('PASS compact mobile layout and no page errors');
+  await page.setViewportSize({width:320,height:640});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.equal(await page.locator('#plaza').isVisible(),true);assert.equal(await page.locator('nav button').evaluateAll(buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth)),true,'No clipped nav labels');await capture('compact-mobile.png');assert.deepEqual(errors,[]);console.log('PASS compact mobile layout and no page errors');
   const desktop=await browser.newPage({viewport:{width:1280,height:800}});const desktopErrors=[];desktop.on('pageerror',e=>desktopErrors.push(e.message));await desktop.goto('http://localhost:8000');await desktop.waitForFunction(()=>!document.querySelector('#status').textContent.includes('Loading'));
   // Import a 0.5/0.6-era save without Stage 1 fields.
   await desktop.evaluate(()=>localStorage.setItem('wildkin',JSON.stringify({zone:0,x:4,y:4,egg:true,hatched:false,chairs:[[5,5,1]],unrelatedLegacyField:'preserve'})));await desktop.reload();
   let migrated=await desktop.evaluate(()=>JSON.parse(localStorage.getItem('wildkin')));assert.deepEqual(migrated.chairs,[[5,5,1]]);assert.equal(migrated.egg,true);assert.equal(migrated.unrelatedLegacyField,'preserve');assert.equal(migrated.profile.name,'Traveller');assert.deepEqual(migrated.collection,['founder-token']);await desktop.screenshot({path:'desktop-hub.png'});
   await desktop.click('#plaza');await desktop.waitForTimeout(200);await desktop.screenshot({path:'desktop-plaza.png'});assert.deepEqual(desktopErrors,[]);console.log('PASS desktop rendering and backwards-compatible legacy save');
-  console.log('Browser regression suite passed (8 groups)');
+  console.log('Browser regression suite passed (7 groups)');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
