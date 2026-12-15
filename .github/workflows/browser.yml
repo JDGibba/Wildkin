@@ -1,7 +1,7 @@
 name: Wildkin browser regression
 on:
   push:
-    branches: [artwork-0.6]
+    branches: [social-sandbox-design]
   workflow_dispatch:
 permissions:
   contents: read
